@@ -1,0 +1,1423 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Crypto Portfolio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg-0: #07080d;
+  --bg-1: #0c0e16;
+  --bg-2: #11141d;
+  --bg-3: #171a25;
+  --line: rgba(255,255,255,0.06);
+  --line-2: rgba(255,255,255,0.10);
+  --text: #e8eaf2;
+  --text-2: #a6acbe;
+  --text-3: #6b7185;
+  --text-4: #44485a;
+  --acc-1: #6366f1;
+  --acc-2: #a855f7;
+  --acc-3: #ec4899;
+  --green: #22c55e;
+  --green-bg: rgba(34,197,94,0.12);
+  --green-line: rgba(34,197,94,0.25);
+  --red: #ef4444;
+  --red-bg: rgba(239,68,68,0.12);
+  --red-line: rgba(239,68,68,0.25);
+  --blue: #38bdf8;
+  --gradient: linear-gradient(135deg, #6366f1 0%, #a855f7 50%, #ec4899 100%);
+  --shadow-1: 0 1px 2px rgba(0,0,0,0.3);
+  --shadow-2: 0 8px 24px rgba(0,0,0,0.4);
+  --shadow-glow: 0 0 0 1px rgba(99,102,241,0.3), 0 8px 32px rgba(99,102,241,0.15);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: var(--bg-0); }
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  color: var(--text);
+  min-height: 100vh;
+  font-feature-settings: 'cv11','ss01','ss03';
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background:
+    radial-gradient(ellipse 70% 50% at 20% 0%, rgba(99,102,241,0.08), transparent 60%),
+    radial-gradient(ellipse 50% 40% at 80% 10%, rgba(168,85,247,0.06), transparent 60%),
+    radial-gradient(ellipse 60% 50% at 50% 100%, rgba(236,72,153,0.04), transparent 60%);
+  pointer-events: none;
+  z-index: 0;
+}
+.mono { font-family: 'JetBrains Mono', ui-monospace, monospace; font-feature-settings: 'tnum','zero'; }
+.tnum { font-variant-numeric: tabular-nums; }
+
+.app { position: relative; z-index: 1; max-width: 1440px; margin: 0 auto; padding: 20px 28px 48px; }
+
+/* ========== TOPBAR ========== */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 0 24px;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+.brand { display: flex; align-items: center; gap: 14px; }
+.brand-mark {
+  width: 40px; height: 40px;
+  border-radius: 11px;
+  background: var(--gradient);
+  position: relative;
+  box-shadow: 0 8px 24px rgba(99,102,241,0.35), inset 0 1px 0 rgba(255,255,255,0.2);
+}
+.brand-mark::after {
+  content: '◊';
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  color: white; font-size: 20px; font-weight: 800;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+}
+.brand-text { display: flex; flex-direction: column; gap: 2px; }
+.brand-name { font-size: 13px; font-weight: 700; letter-spacing: 1.5px; }
+.brand-sub { font-size: 11px; color: var(--text-3); letter-spacing: 0.5px; }
+.topbar-right { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+
+.live-indicator {
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 12px;
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 11px;
+  letter-spacing: 0.5px;
+  color: var(--text-2);
+}
+.live-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 0 0 rgba(34,197,94,0.7);
+  animation: pulse 2s infinite;
+}
+@keyframes pulse {
+  0% { box-shadow: 0 0 0 0 rgba(34,197,94,0.6); }
+  70% { box-shadow: 0 0 0 6px rgba(34,197,94,0); }
+  100% { box-shadow: 0 0 0 0 rgba(34,197,94,0); }
+}
+.live-text { font-weight: 600; color: var(--text); font-size: 10px; }
+.live-time { color: var(--text-3); font-family: 'JetBrains Mono', monospace; font-size: 11px; }
+
+.toggle { display: flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; font-size: 12px; color: var(--text-2); }
+.toggle input { position: absolute; opacity: 0; pointer-events: none; }
+.toggle-track {
+  width: 32px; height: 18px;
+  background: var(--bg-3);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  position: relative;
+  transition: background 0.2s;
+}
+.toggle-thumb {
+  position: absolute; top: 2px; left: 2px;
+  width: 12px; height: 12px;
+  background: var(--text-3);
+  border-radius: 50%;
+  transition: all 0.2s;
+}
+.toggle input:checked + .toggle-track { background: rgba(99,102,241,0.25); border-color: rgba(99,102,241,0.4); }
+.toggle input:checked + .toggle-track .toggle-thumb { left: 16px; background: var(--acc-1); }
+
+.icon-btn {
+  width: 34px; height: 34px;
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: var(--text-2);
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.15s;
+}
+.icon-btn:hover { background: var(--bg-3); color: var(--text); border-color: var(--line-2); }
+.icon-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.spinning { animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ========== TICKER ========== */
+.ticker {
+  background: var(--bg-1);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 16px;
+  margin-bottom: 24px;
+  display: flex;
+  gap: 28px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  align-items: center;
+  white-space: nowrap;
+}
+.ticker::-webkit-scrollbar { display: none; }
+.ticker-item { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+.ticker-item img { width: 16px; height: 16px; border-radius: 50%; }
+.ticker-symbol { font-weight: 600; color: var(--text); letter-spacing: 0.3px; }
+.ticker-price { color: var(--text-2); font-family: 'JetBrains Mono', monospace; }
+.ticker-change { font-family: 'JetBrains Mono', monospace; font-weight: 500; font-size: 11px; }
+.ticker-change.up { color: var(--green); }
+.ticker-change.down { color: var(--red); }
+.ticker-divider { width: 1px; height: 16px; background: var(--line); flex-shrink: 0; }
+
+/* ========== HERO ========== */
+.hero {
+  position: relative;
+  background: linear-gradient(135deg, var(--bg-1) 0%, var(--bg-2) 100%);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 32px;
+  margin-bottom: 20px;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: 1fr 320px;
+  gap: 32px;
+  align-items: center;
+}
+.hero::before {
+  content: '';
+  position: absolute;
+  top: -100px; right: -100px;
+  width: 400px; height: 400px;
+  background: radial-gradient(circle, rgba(99,102,241,0.15), transparent 60%);
+  pointer-events: none;
+}
+.hero::after {
+  content: '';
+  position: absolute;
+  bottom: -150px; left: -100px;
+  width: 400px; height: 400px;
+  background: radial-gradient(circle, rgba(168,85,247,0.10), transparent 60%);
+  pointer-events: none;
+}
+.hero-content { position: relative; z-index: 1; }
+.hero-label {
+  font-size: 11px;
+  color: var(--text-3);
+  letter-spacing: 1.8px;
+  font-weight: 600;
+  margin-bottom: 14px;
+  display: flex; align-items: center; gap: 10px;
+}
+.hero-label::before {
+  content: ''; width: 18px; height: 2px;
+  background: var(--gradient);
+  border-radius: 2px;
+}
+.hero-value {
+  display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap;
+}
+.hero-amount {
+  font-family: 'Inter', sans-serif;
+  font-size: 48px;
+  font-weight: 700;
+  letter-spacing: -1.5px;
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(180deg, #ffffff 0%, #b6bbcc 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  line-height: 1;
+}
+.chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  font-family: 'JetBrains Mono', monospace;
+  font-variant-numeric: tabular-nums;
+  border: 1px solid transparent;
+}
+.chip.up { background: var(--green-bg); color: var(--green); border-color: var(--green-line); }
+.chip.down { background: var(--red-bg); color: var(--red); border-color: var(--red-line); }
+.chip.neutral { background: var(--bg-3); color: var(--text-3); border-color: var(--line); }
+.chip-arrow { font-size: 10px; }
+
+.hero-meta {
+  display: flex; align-items: center; gap: 16px;
+  margin-top: 16px;
+  font-size: 13px;
+  color: var(--text-2);
+  flex-wrap: wrap;
+}
+.hero-meta strong { color: var(--text); font-weight: 600; font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; font-weight: 500; }
+.hero-meta .dot-sep { color: var(--text-4); }
+.hero-meta .pnl-up { color: var(--green); font-weight: 500; font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+.hero-meta .pnl-down { color: var(--red); font-weight: 500; font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+
+.hero-spark {
+  position: relative;
+  height: 110px;
+  z-index: 1;
+}
+.hero-spark canvas { width: 100%; height: 100%; }
+.hero-spark-empty {
+  height: 100%;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--text-4); font-size: 12px;
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+}
+
+/* ========== STAT STRIP ========== */
+.stat-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.stat {
+  background: var(--bg-1);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 16px 18px;
+  position: relative;
+  overflow: hidden;
+  transition: border-color 0.2s, transform 0.2s;
+}
+.stat:hover { border-color: var(--line-2); transform: translateY(-1px); }
+.stat-label { font-size: 10px; color: var(--text-3); letter-spacing: 1.2px; font-weight: 600; margin-bottom: 8px; }
+.stat-value { font-size: 20px; font-weight: 700; font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; letter-spacing: -0.3px; }
+.stat-sub { font-size: 11px; color: var(--text-3); margin-top: 2px; font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+
+/* ========== GRID ========== */
+.grid {
+  display: grid;
+  grid-template-columns: 380px 1fr;
+  gap: 20px;
+}
+
+/* ========== PANEL ========== */
+.panel {
+  background: var(--bg-1);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+  margin-bottom: 20px;
+}
+.panel-header {
+  padding: 16px 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  background: linear-gradient(180deg, rgba(255,255,255,0.02), transparent);
+}
+.panel-header h3 { font-size: 13px; font-weight: 600; letter-spacing: 0.3px; }
+.counter {
+  font-size: 11px;
+  color: var(--text-3);
+  background: var(--bg-2);
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-family: 'JetBrains Mono', monospace;
+  border: 1px solid var(--line);
+}
+.panel-body { padding: 20px; }
+
+/* ========== ADD FORM ========== */
+.field { position: relative; margin-bottom: 14px; }
+.field:last-child { margin-bottom: 0; }
+.field label {
+  display: block; font-size: 11px; color: var(--text-3);
+  letter-spacing: 0.5px; font-weight: 500; margin-bottom: 6px;
+  text-transform: uppercase;
+}
+.field input, .field select {
+  width: 100%;
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  color: var(--text);
+  padding: 11px 13px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-family: 'Inter', sans-serif;
+  outline: none;
+  transition: all 0.15s;
+}
+.field input::placeholder { color: var(--text-4); }
+.field input:focus, .field select:focus {
+  border-color: rgba(99,102,241,0.5);
+  background: var(--bg-3);
+  box-shadow: 0 0 0 3px rgba(99,102,241,0.12);
+}
+.field input.mono { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+
+.price-group { display: flex; gap: 0; }
+.price-group input {
+  border-top-right-radius: 0; border-bottom-right-radius: 0;
+  border-right: 0;
+}
+.price-group select {
+  width: 80px;
+  border-top-left-radius: 0; border-bottom-left-radius: 0;
+  background: var(--bg-3);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  letter-spacing: 0.5px;
+}
+
+.btn {
+  width: 100%;
+  padding: 12px 18px;
+  border-radius: 10px;
+  font-family: 'Inter', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 0;
+  transition: all 0.15s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.btn-primary {
+  background: var(--gradient);
+  color: white;
+  box-shadow: 0 4px 12px rgba(99,102,241,0.25), inset 0 1px 0 rgba(255,255,255,0.2);
+}
+.btn-primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(99,102,241,0.4), inset 0 1px 0 rgba(255,255,255,0.2);
+}
+.btn-primary:disabled {
+  opacity: 0.4; cursor: not-allowed; transform: none; box-shadow: none;
+  background: var(--bg-3);
+}
+
+/* ========== SUGGESTIONS ========== */
+.suggestions {
+  position: absolute;
+  top: 100%; left: 0; right: 0;
+  background: var(--bg-2);
+  border: 1px solid var(--line-2);
+  border-radius: 10px;
+  margin-top: 4px;
+  max-height: 320px;
+  overflow-y: auto;
+  z-index: 50;
+  display: none;
+  box-shadow: var(--shadow-2);
+}
+.suggestions.open { display: block; }
+.suggestions::-webkit-scrollbar { width: 6px; }
+.suggestions::-webkit-scrollbar-thumb { background: var(--line-2); border-radius: 3px; }
+.suggestion {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 12px;
+  cursor: pointer;
+  font-size: 13px;
+  border-bottom: 1px solid var(--line);
+}
+.suggestion:hover { background: rgba(99,102,241,0.1); }
+.suggestion:last-child { border-bottom: 0; }
+.suggestion img { width: 22px; height: 22px; border-radius: 50%; }
+.suggestion .s-name { flex: 1; font-weight: 500; }
+.suggestion .s-symbol { color: var(--text-3); font-size: 11px; text-transform: uppercase; font-family: 'JetBrains Mono', monospace; }
+.suggestion .s-price { color: var(--text-3); font-size: 11px; font-family: 'JetBrains Mono', monospace; }
+
+/* ========== PIE ========== */
+.pie-wrapper {
+  position: relative;
+  height: 220px;
+  margin-bottom: 16px;
+}
+.pie-wrapper canvas { width: 100% !important; height: 100% !important; }
+.pie-center {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  pointer-events: none;
+}
+.pie-center-label { font-size: 9px; color: var(--text-3); letter-spacing: 1.5px; font-weight: 600; }
+.pie-center-value { font-size: 16px; font-weight: 700; font-family: 'JetBrains Mono', monospace; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.legend { display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto; padding-right: 4px; }
+.legend::-webkit-scrollbar { width: 4px; }
+.legend::-webkit-scrollbar-thumb { background: var(--line-2); border-radius: 2px; }
+.legend-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 10px;
+  background: var(--bg-2);
+  border-radius: 8px;
+  font-size: 12px;
+  border: 1px solid transparent;
+  transition: all 0.15s;
+}
+.legend-row:hover { border-color: var(--line); }
+.legend-dot { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+.legend-name { flex: 1; font-weight: 600; letter-spacing: 0.3px; }
+.legend-pct { color: var(--text-2); font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+
+/* ========== TABLE ========== */
+.table-wrapper { overflow-x: auto; }
+.table-wrapper::-webkit-scrollbar { height: 6px; }
+.table-wrapper::-webkit-scrollbar-thumb { background: var(--line-2); border-radius: 3px; }
+.t {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 760px;
+}
+.t th {
+  text-align: left;
+  padding: 12px 16px;
+  font-size: 10px;
+  color: var(--text-3);
+  text-transform: uppercase;
+  letter-spacing: 1.2px;
+  font-weight: 600;
+  border-bottom: 1px solid var(--line);
+  background: rgba(0,0,0,0.15);
+}
+.t th.right { text-align: right; }
+.t td {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  vertical-align: middle;
+}
+.t tbody tr:last-child td { border-bottom: 0; }
+.t tbody tr { transition: background 0.15s; }
+.t tbody tr:hover { background: rgba(255,255,255,0.02); }
+.t .right { text-align: right; }
+.t .num { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+
+.coin-cell { display: flex; align-items: center; gap: 12px; }
+.coin-cell img { width: 32px; height: 32px; border-radius: 50%; box-shadow: 0 2px 8px rgba(0,0,0,0.3); }
+.coin-cell .c-info { display: flex; flex-direction: column; gap: 2px; }
+.coin-cell .c-name { font-weight: 600; font-size: 13px; letter-spacing: 0.1px; }
+.coin-cell .c-symbol { font-size: 10px; color: var(--text-3); text-transform: uppercase; font-family: 'JetBrains Mono', monospace; letter-spacing: 0.5px; }
+
+.dual-value { display: flex; flex-direction: column; gap: 2px; }
+.dual-value .v-main { color: var(--text); font-weight: 500; }
+.dual-value .v-sub { color: var(--text-3); font-size: 11px; }
+
+.spark-cell { width: 100px; }
+.spark-svg { width: 100%; height: 32px; display: block; }
+.spark-svg .line { fill: none; stroke-width: 1.5; }
+.spark-svg .area { opacity: 0.15; }
+
+.delete-btn {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--text-3);
+  width: 28px; height: 28px;
+  border-radius: 7px;
+  cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  transition: all 0.15s;
+}
+.delete-btn:hover { background: rgba(239,68,68,0.15); color: var(--red); border-color: var(--red-line); }
+.delete-btn svg { width: 14px; height: 14px; }
+
+.empty {
+  padding: 80px 24px;
+  text-align: center;
+  color: var(--text-3);
+}
+.empty-icon {
+  width: 56px; height: 56px;
+  border-radius: 14px;
+  background: var(--bg-2);
+  border: 1px dashed var(--line-2);
+  display: inline-flex; align-items: center; justify-content: center;
+  margin-bottom: 16px;
+  font-size: 24px;
+  color: var(--text-3);
+}
+.empty-title { font-size: 14px; color: var(--text-2); font-weight: 500; margin-bottom: 6px; }
+.empty-sub { font-size: 12px; color: var(--text-3); }
+
+/* ========== SKELETON ========== */
+.skel {
+  display: inline-block;
+  background: linear-gradient(90deg, var(--bg-2), var(--bg-3), var(--bg-2));
+  background-size: 200% 100%;
+  animation: skel 1.4s ease-in-out infinite;
+  border-radius: 4px;
+  height: 12px;
+  width: 60px;
+  vertical-align: middle;
+}
+@keyframes skel {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* ========== TOAST ========== */
+.toast {
+  position: fixed;
+  top: 20px; right: 20px;
+  background: var(--bg-2);
+  border: 1px solid var(--line-2);
+  border-left: 3px solid var(--acc-1);
+  border-radius: 10px;
+  padding: 12px 16px;
+  font-size: 13px;
+  display: none;
+  box-shadow: var(--shadow-2);
+  z-index: 200;
+  min-width: 240px;
+  max-width: 360px;
+  font-weight: 500;
+}
+.toast.show { display: block; animation: slideIn 0.25s cubic-bezier(0.16,1,0.3,1); }
+.toast.error { border-left-color: var(--red); }
+.toast.success { border-left-color: var(--green); }
+@keyframes slideIn {
+  from { transform: translateX(20px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+/* ========== RESPONSIVE ========== */
+@media (max-width: 1080px) {
+  .hero { grid-template-columns: 1fr; }
+  .hero-spark { height: 80px; }
+  .grid { grid-template-columns: 1fr; }
+  .stat-strip { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 640px) {
+  .app { padding: 16px 16px 32px; }
+  .hero { padding: 24px 20px; }
+  .hero-amount { font-size: 36px; }
+  .stat-strip { grid-template-columns: repeat(2, 1fr); }
+  .panel-body { padding: 16px; }
+  .topbar-right { width: 100%; justify-content: space-between; }
+  .live-indicator { font-size: 10px; padding: 5px 10px; }
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark"></div>
+      <div class="brand-text">
+        <div class="brand-name">CRYPTO PORTFOLIO</div>
+        <div class="brand-sub">Real-time tracker · CoinGecko</div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="live-indicator">
+        <span class="live-dot"></span>
+        <span class="live-text">AO VIVO</span>
+        <span class="live-time" id="lastUpdate">—</span>
+      </div>
+      <label class="toggle">
+        <input type="checkbox" id="autoRefresh" checked>
+        <span class="toggle-track"><span class="toggle-thumb"></span></span>
+        <span>Auto 60s</span>
+      </label>
+      <button class="icon-btn" id="refreshBtn" title="Atualizar agora">
+        <svg id="refreshIcon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+          <path d="M3 3v5h5"/>
+          <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+          <path d="M16 16h5v5"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- TICKER -->
+  <div class="ticker" id="ticker">
+    <div style="color:var(--text-3);font-size:11px;letter-spacing:1px;">MERCADO</div>
+    <div class="ticker-divider"></div>
+    <span style="color:var(--text-4);font-size:12px">Carregando cotações…</span>
+  </div>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-content">
+      <div class="hero-label">VALOR TOTAL DA CARTEIRA</div>
+      <div class="hero-value">
+        <div class="hero-amount" id="heroAmount">R$ 0,00</div>
+        <span class="chip neutral" id="heroChange"><span class="chip-arrow">—</span><span>0,00%</span></span>
+      </div>
+      <div class="hero-meta">
+        <span class="mono" id="heroUSD">$0.00</span>
+        <span class="dot-sep">·</span>
+        <span>Custo: <strong id="heroCost">R$ 0,00</strong></span>
+        <span class="dot-sep">·</span>
+        <span id="heroPnl" class="pnl-up">+R$ 0,00 (+0,00%)</span>
+      </div>
+    </div>
+    <div class="hero-spark">
+      <canvas id="heroSpark"></canvas>
+    </div>
+  </section>
+
+  <!-- STAT STRIP -->
+  <section class="stat-strip">
+    <div class="stat">
+      <div class="stat-label">CUSTO TOTAL</div>
+      <div class="stat-value" id="statCostBRL">R$ 0,00</div>
+      <div class="stat-sub" id="statCostUSD">$0.00</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">LUCRO / PREJUÍZO</div>
+      <div class="stat-value" id="statPnlBRL">R$ 0,00</div>
+      <div class="stat-sub" id="statPnlPct">0,00%</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">VARIAÇÃO 24H</div>
+      <div class="stat-value" id="stat24h">—</div>
+      <div class="stat-sub" id="stat24hAbs">—</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">ATIVOS</div>
+      <div class="stat-value" id="statCount">0</div>
+      <div class="stat-sub">na carteira</div>
+    </div>
+  </section>
+
+  <!-- MAIN GRID -->
+  <div class="grid">
+
+    <aside class="side">
+      <!-- ADD COIN -->
+      <div class="panel">
+        <div class="panel-header">
+          <h3>Adicionar ativo</h3>
+        </div>
+        <div class="panel-body">
+          <div class="field">
+            <label>Criptomoeda</label>
+            <input type="text" id="searchInput" placeholder="Bitcoin, Ethereum, Solana…" autocomplete="off">
+            <div class="suggestions" id="suggestions"></div>
+          </div>
+          <div class="field">
+            <label>Quantidade</label>
+            <input type="number" id="qtyInput" class="mono" step="any" min="0" placeholder="0,5">
+          </div>
+          <div class="field">
+            <label>Preço médio de compra · opcional</label>
+            <div class="price-group">
+              <input type="number" id="avgPriceInput" class="mono" step="any" min="0" placeholder="0,00">
+              <select id="avgPriceCurrency">
+                <option value="brl">BRL</option>
+                <option value="usd">USD</option>
+              </select>
+            </div>
+          </div>
+          <button class="btn btn-primary" id="addBtn" disabled>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+            Adicionar à carteira
+          </button>
+        </div>
+      </div>
+
+      <!-- PIE -->
+      <div class="panel">
+        <div class="panel-header">
+          <h3>Distribuição</h3>
+          <span class="counter" id="pieCounter">—</span>
+        </div>
+        <div class="panel-body">
+          <div class="pie-wrapper">
+            <canvas id="pieChart"></canvas>
+            <div class="pie-center">
+              <div class="pie-center-label">TOTAL</div>
+              <div class="pie-center-value" id="pieCenterValue">R$ 0</div>
+            </div>
+          </div>
+          <div class="legend" id="chartLegend">
+            <div style="text-align:center;color:var(--text-3);font-size:12px;padding:12px 0;">Sem ativos para exibir</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="panel">
+        <div class="panel-header">
+          <h3>Posições</h3>
+          <span class="counter" id="coinCount">0 ativos</span>
+        </div>
+        <div class="table-wrapper" id="portfolioBody">
+          <div class="empty">
+            <div class="empty-icon">◇</div>
+            <div class="empty-title">Sua carteira está vazia</div>
+            <div class="empty-sub">Use o formulário ao lado para adicionar seu primeiro ativo</div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const API_BASE = 'https://api.coingecko.com/api/v3';
+const STORAGE_KEY = 'cryptoPortfolio_v2';
+const REFRESH_MS = 60000;
+const TICKER_IDS = ['bitcoin','ethereum','solana','binancecoin','ripple','cardano'];
+
+const PIE_COLORS = ['#6366f1','#a855f7','#ec4899','#f59e0b','#22c55e','#06b6d4','#3b82f6','#ef4444','#84cc16','#f97316','#14b8a6','#8b5cf6','#eab308','#22d3ee','#fb7185'];
+
+const state = {
+  holdings: [],
+  marketData: {},      // id -> full market object (price, sparkline, change)
+  brlPrices: {},       // id -> { brl, brl_24h_change }
+  coinList: [],
+  topMarkets: [],
+  selectedCoin: null,
+  autoRefreshTimer: null,
+};
+let pieChart = null;
+let heroChart = null;
+
+// ============ FORMATTERS ============
+const fmtBRL = n => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(n || 0);
+const fmtUSD = n => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n || 0);
+const fmtUSDcompact = n => {
+  const v = n || 0;
+  if (Math.abs(v) >= 1) return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 2 }).format(v);
+  return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 6 }).format(v);
+};
+const fmtBRLcompact = n => {
+  const v = n || 0;
+  if (Math.abs(v) >= 1) return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 2 }).format(v);
+  return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 6 }).format(v);
+};
+const fmtCurrency = (n, cur) => cur === 'usd' ? fmtUSD(n) : fmtBRL(n);
+const fmtPct = (n, d=2) => (n == null || isNaN(n)) ? '—' : (n >= 0 ? '+' : '') + n.toFixed(d).replace('.', ',') + '%';
+const fmtNum = (n, max=8) => (n == null || isNaN(n)) ? '—' : Number(n).toLocaleString('pt-BR', { maximumFractionDigits: max });
+
+// ============ STORAGE ============
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) state.holdings = JSON.parse(raw);
+  } catch (e) { console.error(e); }
+}
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state.holdings));
+}
+
+// ============ API ============
+async function fetchTopCoins() {
+  // Top 100 with sparkline data + 24h change, in USD
+  const url = `${API_BASE}/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=100&page=1&sparkline=true&price_change_percentage=24h`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const list = await res.json();
+  state.coinList = list;
+  state.topMarkets = list;
+  // Index by id for quick access
+  list.forEach(c => state.marketData[c.id] = c);
+}
+
+async function fetchHoldingsMarkets(ids) {
+  if (!ids.length) return;
+  // Fetch in USD with sparkline
+  const usdUrl = `${API_BASE}/coins/markets?vs_currency=usd&ids=${ids.join(',')}&sparkline=true&price_change_percentage=24h`;
+  // Fetch in BRL (no sparkline needed) for current price + 24h
+  const brlUrl = `${API_BASE}/simple/price?ids=${ids.join(',')}&vs_currencies=brl&include_24hr_change=true`;
+  const [usdRes, brlRes] = await Promise.all([fetch(usdUrl), fetch(brlUrl)]);
+  if (!usdRes.ok) throw new Error(`HTTP ${usdRes.status}`);
+  if (!brlRes.ok) throw new Error(`HTTP ${brlRes.status}`);
+  const usdData = await usdRes.json();
+  const brlData = await brlRes.json();
+  usdData.forEach(c => state.marketData[c.id] = c);
+  state.brlPrices = brlData;
+  document.getElementById('lastUpdate').textContent = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
+
+// ============ UI HELPERS ============
+function showToast(msg, type='success') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast show ' + type;
+  setTimeout(() => el.classList.remove('show'), 3200);
+}
+
+function buildSparklinePath(prices, w=88, h=32, pad=2) {
+  if (!prices || prices.length < 2) return null;
+  const min = Math.min(...prices);
+  const max = Math.max(...prices);
+  const range = max - min || 1;
+  const dx = (w - pad*2) / (prices.length - 1);
+  const points = prices.map((p, i) => {
+    const x = pad + i * dx;
+    const y = pad + (h - pad*2) * (1 - (p - min) / range);
+    return [x, y];
+  });
+  const linePath = points.map((pt, i) => (i === 0 ? `M${pt[0]},${pt[1]}` : `L${pt[0]},${pt[1]}`)).join(' ');
+  const areaPath = linePath + ` L${points[points.length-1][0]},${h-pad} L${points[0][0]},${h-pad} Z`;
+  const up = prices[prices.length - 1] >= prices[0];
+  const color = up ? '#22c55e' : '#ef4444';
+  return { linePath, areaPath, color, up };
+}
+
+function renderSparkSVG(prices) {
+  const w = 88, h = 32;
+  const sp = buildSparklinePath(prices, w, h);
+  if (!sp) return '<span style="color:var(--text-4);font-size:11px;">—</span>';
+  const gid = 'g' + Math.random().toString(36).slice(2,9);
+  return `<svg class="spark-svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">
+    <defs>
+      <linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="${sp.color}" stop-opacity="0.4"/>
+        <stop offset="100%" stop-color="${sp.color}" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    <path d="${sp.areaPath}" fill="url(#${gid})"/>
+    <path class="line" d="${sp.linePath}" stroke="${sp.color}"/>
+  </svg>`;
+}
+
+// ============ FORM ============
+const searchInput = document.getElementById('searchInput');
+const suggestionsEl = document.getElementById('suggestions');
+const qtyInput = document.getElementById('qtyInput');
+const avgPriceInput = document.getElementById('avgPriceInput');
+const avgPriceCurrency = document.getElementById('avgPriceCurrency');
+const addBtn = document.getElementById('addBtn');
+
+function renderSuggestions(q) {
+  if (!state.coinList.length) {
+    suggestionsEl.innerHTML = '<div class="suggestion" style="cursor:default;color:var(--text-3);">Carregando lista de criptomoedas…</div>';
+    suggestionsEl.classList.add('open');
+    return;
+  }
+  const ql = (q || '').toLowerCase().trim();
+  const list = ql
+    ? state.coinList.filter(c => c.name.toLowerCase().includes(ql) || c.symbol.toLowerCase().includes(ql))
+    : state.coinList;
+  const matches = list.slice(0, 12);
+  if (!matches.length) {
+    suggestionsEl.innerHTML = '<div class="suggestion" style="cursor:default;color:var(--text-3);">Nenhuma cripto encontrada</div>';
+  } else {
+    suggestionsEl.innerHTML = matches.map(c => `
+      <div class="suggestion" data-id="${c.id}">
+        <img src="${c.image}" alt="" onerror="this.style.display='none'">
+        <span class="s-name">${c.name}</span>
+        <span class="s-symbol">${c.symbol}</span>
+        <span class="s-price">${fmtUSDcompact(c.current_price)}</span>
+      </div>
+    `).join('');
+  }
+  suggestionsEl.classList.add('open');
+}
+function updateAddButton() {
+  const qty = parseFloat(qtyInput.value);
+  addBtn.disabled = !state.selectedCoin || !qty || qty <= 0;
+}
+searchInput.addEventListener('input', e => {
+  state.selectedCoin = null;
+  updateAddButton();
+  renderSuggestions(e.target.value);
+});
+searchInput.addEventListener('focus', e => renderSuggestions(e.target.value));
+document.addEventListener('click', e => {
+  if (!e.target.closest('.field')) suggestionsEl.classList.remove('open');
+});
+suggestionsEl.addEventListener('click', e => {
+  const item = e.target.closest('.suggestion');
+  if (!item || !item.dataset.id) return;
+  const coin = state.coinList.find(c => c.id === item.dataset.id);
+  if (!coin) return;
+  state.selectedCoin = coin;
+  searchInput.value = `${coin.name} (${coin.symbol.toUpperCase()})`;
+  suggestionsEl.classList.remove('open');
+  qtyInput.focus();
+  updateAddButton();
+});
+qtyInput.addEventListener('input', updateAddButton);
+
+addBtn.addEventListener('click', async () => {
+  if (!state.selectedCoin) return;
+  const qty = parseFloat(qtyInput.value);
+  if (!qty || qty <= 0) return;
+  const avgPrice = parseFloat(avgPriceInput.value) || null;
+  const avgCurrency = avgPriceCurrency.value;
+  const coin = state.selectedCoin;
+
+  const existing = state.holdings.find(h => h.id === coin.id);
+  if (existing) {
+    const oldQty = existing.qty;
+    existing.qty += qty;
+    if (avgPrice) {
+      if (existing.avgPrice && existing.avgCurrency === avgCurrency) {
+        existing.avgPrice = ((existing.avgPrice * oldQty) + (avgPrice * qty)) / existing.qty;
+      } else {
+        existing.avgPrice = avgPrice;
+        existing.avgCurrency = avgCurrency;
+      }
+    }
+  } else {
+    state.holdings.push({
+      id: coin.id, symbol: coin.symbol, name: coin.name, image: coin.image,
+      qty, avgPrice, avgCurrency,
+    });
+  }
+  saveState();
+  searchInput.value = '';
+  qtyInput.value = '';
+  avgPriceInput.value = '';
+  state.selectedCoin = null;
+  updateAddButton();
+  showToast(`${coin.name} adicionado à carteira`, 'success');
+  await refresh();
+});
+[searchInput, qtyInput, avgPriceInput].forEach(el => {
+  el.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !addBtn.disabled) addBtn.click();
+  });
+});
+
+function deleteHolding(id) {
+  state.holdings = state.holdings.filter(h => h.id !== id);
+  saveState();
+  render();
+  showToast('Ativo removido', 'success');
+}
+
+// ============ TICKER ============
+function renderTicker() {
+  const tickerEl = document.getElementById('ticker');
+  const items = TICKER_IDS
+    .map(id => state.marketData[id])
+    .filter(Boolean);
+  if (!items.length) return;
+  let html = '<div style="color:var(--text-3);font-size:10px;letter-spacing:1.5px;font-weight:600;">MERCADO</div><div class="ticker-divider"></div>';
+  items.forEach((c, i) => {
+    const change = c.price_change_percentage_24h ?? 0;
+    const cls = change >= 0 ? 'up' : 'down';
+    const arrow = change >= 0 ? '▲' : '▼';
+    html += `<div class="ticker-item">
+      <img src="${c.image}" alt="" onerror="this.style.display='none'">
+      <span class="ticker-symbol">${c.symbol.toUpperCase()}</span>
+      <span class="ticker-price">${fmtUSDcompact(c.current_price)}</span>
+      <span class="ticker-change ${cls}">${arrow} ${Math.abs(change).toFixed(2)}%</span>
+    </div>`;
+    if (i < items.length - 1) html += '<div class="ticker-divider"></div>';
+  });
+  tickerEl.innerHTML = html;
+}
+
+// ============ HERO SPARK ============
+function buildPortfolioSparkline() {
+  // Weighted average of each coin's 7d sparkline by current value
+  const points = 168; // approx 7d hourly
+  const series = [];
+  let totalWeight = 0;
+  state.holdings.forEach(h => {
+    const m = state.marketData[h.id];
+    if (!m || !m.sparkline_in_7d || !m.sparkline_in_7d.price) return;
+    const prices = m.sparkline_in_7d.price;
+    const weight = (m.current_price || 0) * h.qty;
+    if (weight <= 0) return;
+    series.push({ prices, weight });
+    totalWeight += weight;
+  });
+  if (!series.length || totalWeight === 0) return null;
+  const len = Math.min(points, ...series.map(s => s.prices.length));
+  const result = [];
+  for (let i = 0; i < len; i++) {
+    let sum = 0;
+    series.forEach(s => {
+      const idx = s.prices.length - len + i;
+      const ratio = s.prices[idx] / s.prices[s.prices.length - 1];
+      sum += ratio * s.weight;
+    });
+    result.push(sum / totalWeight);
+  }
+  // Multiply by current total to get values
+  const currentTotal = totalWeight;
+  return result.map(r => r * currentTotal);
+}
+
+function renderHeroSpark(values) {
+  const ctx = document.getElementById('heroSpark');
+  if (heroChart) { heroChart.destroy(); heroChart = null; }
+  if (!values || values.length < 2) {
+    ctx.parentElement.innerHTML = '<div class="hero-spark-empty">Adicione ativos para ver a tendência</div>';
+    return;
+  }
+  // Re-mount canvas if it was replaced
+  if (!document.getElementById('heroSpark')) {
+    const wrapper = document.querySelector('.hero-spark');
+    wrapper.innerHTML = '<canvas id="heroSpark"></canvas>';
+  }
+  const canvas = document.getElementById('heroSpark');
+  const up = values[values.length - 1] >= values[0];
+  const color = up ? '#22c55e' : '#ef4444';
+  const fill = up ? 'rgba(34,197,94,0.15)' : 'rgba(239,68,68,0.15)';
+  heroChart = new Chart(canvas, {
+    type: 'line',
+    data: {
+      labels: values.map((_, i) => i),
+      datasets: [{
+        data: values,
+        borderColor: color,
+        backgroundColor: fill,
+        fill: true,
+        tension: 0.32,
+        pointRadius: 0,
+        pointHoverRadius: 4,
+        pointHoverBackgroundColor: color,
+        pointHoverBorderColor: '#fff',
+        pointHoverBorderWidth: 2,
+        borderWidth: 2,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: { duration: 600 },
+      interaction: { intersect: false, mode: 'index' },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#11141d',
+          borderColor: 'rgba(255,255,255,0.1)',
+          borderWidth: 1,
+          padding: 8,
+          displayColors: false,
+          titleFont: { family: 'Inter', size: 10, weight: '600' },
+          bodyFont: { family: 'JetBrains Mono', size: 11 },
+          callbacks: {
+            title: () => '',
+            label: c => fmtBRL(c.parsed.y),
+          }
+        }
+      },
+      scales: {
+        x: { display: false },
+        y: { display: false },
+      }
+    }
+  });
+}
+
+// ============ RENDER MAIN ============
+function render() {
+  const tbody = document.getElementById('portfolioBody');
+  document.getElementById('coinCount').textContent =
+    `${state.holdings.length} ativo${state.holdings.length === 1 ? '' : 's'}`;
+  document.getElementById('statCount').textContent = state.holdings.length;
+  document.getElementById('pieCounter').textContent =
+    `${state.holdings.length} ativo${state.holdings.length === 1 ? '' : 's'}`;
+
+  if (!state.holdings.length) {
+    tbody.innerHTML = `<div class="empty">
+      <div class="empty-icon">◇</div>
+      <div class="empty-title">Sua carteira está vazia</div>
+      <div class="empty-sub">Use o formulário ao lado para adicionar seu primeiro ativo</div>
+    </div>`;
+    document.getElementById('heroAmount').textContent = fmtBRL(0);
+    document.getElementById('heroUSD').textContent = fmtUSD(0);
+    document.getElementById('heroCost').textContent = fmtBRL(0);
+    document.getElementById('heroPnl').textContent = '—';
+    document.getElementById('heroPnl').className = '';
+    document.getElementById('heroChange').className = 'chip neutral';
+    document.getElementById('heroChange').innerHTML = '<span class="chip-arrow">—</span><span>0,00%</span>';
+    document.getElementById('statCostBRL').textContent = fmtBRL(0);
+    document.getElementById('statCostUSD').textContent = fmtUSD(0);
+    document.getElementById('statPnlBRL').textContent = fmtBRL(0);
+    document.getElementById('statPnlPct').textContent = '0,00%';
+    document.getElementById('stat24h').textContent = '—';
+    document.getElementById('stat24hAbs').textContent = '—';
+    document.getElementById('pieCenterValue').textContent = fmtBRL(0);
+    document.getElementById('chartLegend').innerHTML = '<div style="text-align:center;color:var(--text-3);font-size:12px;padding:12px 0;">Sem ativos para exibir</div>';
+    if (pieChart) { pieChart.destroy(); pieChart = null; }
+    renderHeroSpark(null);
+    return;
+  }
+
+  const rows = state.holdings.map((h, i) => {
+    const m = state.marketData[h.id] || {};
+    const brl = state.brlPrices[h.id] || {};
+    const priceUSD = m.current_price || 0;
+    const priceBRL = brl.brl || 0;
+    const valueUSD = priceUSD * h.qty;
+    const valueBRL = priceBRL * h.qty;
+    const change24 = brl.brl_24h_change ?? m.price_change_percentage_24h ?? null;
+    let pnl = null, pnlPct = null;
+    if (h.avgPrice) {
+      const cost = h.avgPrice * h.qty;
+      const currentInPnlCur = h.avgCurrency === 'usd' ? valueUSD : valueBRL;
+      pnl = currentInPnlCur - cost;
+      pnlPct = cost > 0 ? (pnl / cost) * 100 : 0;
+    }
+    return {
+      h, m,
+      priceUSD, priceBRL, valueUSD, valueBRL,
+      change24, pnl, pnlPct,
+      sparkline: m.sparkline_in_7d?.price || null,
+      color: PIE_COLORS[i % PIE_COLORS.length],
+    };
+  });
+
+  rows.sort((a, b) => b.valueBRL - a.valueBRL);
+
+  const totalUSD = rows.reduce((s, r) => s + r.valueUSD, 0);
+  const totalBRL = rows.reduce((s, r) => s + r.valueBRL, 0);
+
+  let totalCostUSD = 0, totalCostBRL = 0;
+  let hasAnyCost = false;
+  rows.forEach(r => {
+    if (r.h.avgPrice && r.priceUSD && r.priceBRL) {
+      hasAnyCost = true;
+      const cost = r.h.avgPrice * r.h.qty;
+      const fxBRLperUSD = r.priceBRL / r.priceUSD;
+      if (r.h.avgCurrency === 'usd') {
+        totalCostUSD += cost;
+        totalCostBRL += cost * fxBRLperUSD;
+      } else {
+        totalCostBRL += cost;
+        totalCostUSD += cost / fxBRLperUSD;
+      }
+    } else {
+      totalCostUSD += r.valueUSD;
+      totalCostBRL += r.valueBRL;
+    }
+  });
+  const totalPnlBRL = totalBRL - totalCostBRL;
+  const totalPnlUSD = totalUSD - totalCostUSD;
+  const totalPnlPct = totalCostBRL > 0 ? (totalPnlBRL / totalCostBRL) * 100 : 0;
+
+  let weighted24 = 0, weightSum = 0;
+  rows.forEach(r => {
+    if (r.change24 != null && r.valueBRL > 0) {
+      weighted24 += r.change24 * r.valueBRL;
+      weightSum += r.valueBRL;
+    }
+  });
+  const avgChange24 = weightSum > 0 ? weighted24 / weightSum : 0;
+  const change24Abs = totalBRL > 0 ? totalBRL - (totalBRL / (1 + avgChange24/100)) : 0;
+
+  // Hero
+  document.getElementById('heroAmount').textContent = fmtBRL(totalBRL);
+  document.getElementById('heroUSD').textContent = fmtUSD(totalUSD);
+  document.getElementById('heroCost').textContent = fmtBRL(totalCostBRL);
+  const heroChip = document.getElementById('heroChange');
+  if (avgChange24 >= 0) {
+    heroChip.className = 'chip up';
+    heroChip.innerHTML = `<span class="chip-arrow">▲</span><span>${avgChange24.toFixed(2).replace('.', ',')}%</span>`;
+  } else {
+    heroChip.className = 'chip down';
+    heroChip.innerHTML = `<span class="chip-arrow">▼</span><span>${Math.abs(avgChange24).toFixed(2).replace('.', ',')}%</span>`;
+  }
+  const heroPnl = document.getElementById('heroPnl');
+  if (hasAnyCost) {
+    const sign = totalPnlBRL >= 0 ? '+' : '';
+    heroPnl.textContent = `${sign}${fmtBRL(totalPnlBRL)} (${fmtPct(totalPnlPct)})`;
+    heroPnl.className = totalPnlBRL >= 0 ? 'pnl-up' : 'pnl-down';
+  } else {
+    heroPnl.textContent = 'Sem custo informado';
+    heroPnl.className = '';
+    heroPnl.style.color = 'var(--text-3)';
+  }
+
+  // Stat strip
+  document.getElementById('statCostBRL').textContent = fmtBRL(totalCostBRL);
+  document.getElementById('statCostUSD').textContent = fmtUSD(totalCostUSD);
+  const sPnl = document.getElementById('statPnlBRL');
+  sPnl.textContent = (totalPnlBRL >= 0 ? '+' : '') + fmtBRL(totalPnlBRL);
+  sPnl.style.color = hasAnyCost ? (totalPnlBRL >= 0 ? 'var(--green)' : 'var(--red)') : 'var(--text)';
+  document.getElementById('statPnlPct').textContent = hasAnyCost ? fmtPct(totalPnlPct) : '—';
+  document.getElementById('statPnlPct').style.color = hasAnyCost ? (totalPnlBRL >= 0 ? 'var(--green)' : 'var(--red)') : 'var(--text-3)';
+  const s24 = document.getElementById('stat24h');
+  s24.textContent = fmtPct(avgChange24);
+  s24.style.color = avgChange24 >= 0 ? 'var(--green)' : 'var(--red)';
+  document.getElementById('stat24hAbs').textContent = (change24Abs >= 0 ? '+' : '') + fmtBRL(change24Abs);
+  document.getElementById('pieCenterValue').textContent = fmtBRL(totalBRL);
+
+  // Hero sparkline
+  renderHeroSpark(buildPortfolioSparkline());
+
+  // Table
+  let html = `<table class="t">
+    <thead><tr>
+      <th>ATIVO</th>
+      <th class="right">QTD</th>
+      <th class="right">PREÇO</th>
+      <th>7D</th>
+      <th class="right">VALOR</th>
+      <th class="right">24H</th>
+      <th class="right">P&amp;L</th>
+      <th></th>
+    </tr></thead><tbody>`;
+  rows.forEach(r => {
+    const chgChip = r.change24 == null
+      ? '<span class="chip neutral">—</span>'
+      : r.change24 >= 0
+        ? `<span class="chip up"><span class="chip-arrow">▲</span><span>${r.change24.toFixed(2).replace('.', ',')}%</span></span>`
+        : `<span class="chip down"><span class="chip-arrow">▼</span><span>${Math.abs(r.change24).toFixed(2).replace('.', ',')}%</span></span>`;
+    let pnlCell = '<span style="color:var(--text-3);">—</span>';
+    if (r.pnl != null) {
+      const cls = r.pnl >= 0 ? 'up' : 'down';
+      const arrow = r.pnl >= 0 ? '▲' : '▼';
+      const sign = r.pnl >= 0 ? '+' : '';
+      pnlCell = `<div class="dual-value" style="align-items:flex-end;">
+        <span class="v-main num" style="color:var(--${r.pnl >= 0 ? 'green' : 'red'})">${sign}${fmtCurrency(r.pnl, r.h.avgCurrency)}</span>
+        <span class="chip ${cls}" style="font-size:10px;padding:2px 6px;"><span class="chip-arrow">${arrow}</span><span>${Math.abs(r.pnlPct).toFixed(2).replace('.', ',')}%</span></span>
+      </div>`;
+    }
+    html += `<tr>
+      <td>
+        <div class="coin-cell">
+          <img src="${r.h.image}" alt="" onerror="this.style.display='none'">
+          <div class="c-info">
+            <div class="c-name">${r.h.name}</div>
+            <div class="c-symbol">${r.h.symbol}</div>
+          </div>
+        </div>
+      </td>
+      <td class="right num">${fmtNum(r.h.qty)}</td>
+      <td class="right">
+        <div class="dual-value" style="align-items:flex-end;">
+          <span class="v-main num">${fmtBRLcompact(r.priceBRL)}</span>
+          <span class="v-sub num">${fmtUSDcompact(r.priceUSD)}</span>
+        </div>
+      </td>
+      <td class="spark-cell">${renderSparkSVG(r.sparkline)}</td>
+      <td class="right">
+        <div class="dual-value" style="align-items:flex-end;">
+          <span class="v-main num">${fmtBRL(r.valueBRL)}</span>
+          <span class="v-sub num">${fmtUSD(r.valueUSD)}</span>
+        </div>
+      </td>
+      <td class="right">${chgChip}</td>
+      <td class="right">${pnlCell}</td>
+      <td class="right">
+        <button class="delete-btn" data-id="${r.h.id}" title="Remover">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+          </svg>
+        </button>
+      </td>
+    </tr>`;
+  });
+  html += '</tbody></table>';
+  tbody.innerHTML = html;
+  tbody.querySelectorAll('.delete-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (confirm('Remover este ativo da carteira?')) deleteHolding(btn.dataset.id);
+    });
+  });
+
+  // Pie
+  const ctx = document.getElementById('pieChart');
+  const data = rows.map(r => r.valueBRL);
+  const labels = rows.map(r => r.h.symbol.toUpperCase());
+  const colors = rows.map(r => r.color);
+  if (pieChart) pieChart.destroy();
+  pieChart = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels,
+      datasets: [{
+        data,
+        backgroundColor: colors,
+        borderColor: '#0c0e16',
+        borderWidth: 3,
+        hoverBorderColor: '#fff',
+        hoverOffset: 6,
+      }],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: { duration: 700, easing: 'easeOutQuart' },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#11141d',
+          borderColor: 'rgba(255,255,255,0.1)',
+          borderWidth: 1,
+          padding: 10,
+          titleFont: { family: 'Inter', size: 11, weight: '600' },
+          bodyFont: { family: 'JetBrains Mono', size: 11 },
+          callbacks: {
+            label: c => {
+              const v = c.parsed;
+              const pct = totalBRL > 0 ? (v / totalBRL * 100).toFixed(1) : '0.0';
+              return ` ${fmtBRL(v)}  ·  ${pct}%`;
+            }
+          }
+        }
+      },
+      cutout: '70%',
+    }
+  });
+
+  // Legend
+  const legendEl = document.getElementById('chartLegend');
+  legendEl.innerHTML = rows.map(r => {
+    const pct = totalBRL > 0 ? (r.valueBRL / totalBRL * 100).toFixed(1) : '0.0';
+    return `<div class="legend-row">
+      <div class="legend-dot" style="background:${r.color}"></div>
+      <div class="legend-name">${r.h.symbol.toUpperCase()}</div>
+      <div class="legend-pct">${pct}%</div>
+    </div>`;
+  }).join('');
+}
+
+// ============ REFRESH ============
+async function refresh() {
+  const btn = document.getElementById('refreshBtn');
+  const icon = document.getElementById('refreshIcon');
+  btn.disabled = true;
+  icon.classList.add('spinning');
+  try {
+    if (state.holdings.length) {
+      await fetchHoldingsMarkets(state.holdings.map(h => h.id));
+    }
+    renderTicker();
+    render();
+  } catch (e) {
+    showToast('Erro ao atualizar: ' + e.message, 'error');
+  } finally {
+    btn.disabled = false;
+    icon.classList.remove('spinning');
+  }
+}
+function startAutoRefresh() {
+  if (state.autoRefreshTimer) clearInterval(state.autoRefreshTimer);
+  if (document.getElementById('autoRefresh').checked) {
+    state.autoRefreshTimer = setInterval(refresh, REFRESH_MS);
+  }
+}
+document.getElementById('refreshBtn').addEventListener('click', refresh);
+document.getElementById('autoRefresh').addEventListener('change', startAutoRefresh);
+
+// ============ INIT ============
+(async function init() {
+  loadState();
+  try {
+    await fetchTopCoins();
+    renderTicker();
+  } catch (e) {
+    showToast('Erro ao carregar mercado: ' + e.message, 'error');
+  }
+  await refresh();
+  startAutoRefresh();
+})();
+</script>
+</body>
+</html>
